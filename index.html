@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4a90e2">
 <meta charset="UTF-8">
 <title>歴史地図クイズ（画像史料版）</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -58,7 +60,6 @@ img { width: 100%; display: block; }
 .wrong { color: red; }
 </style>
 </head>
-
 <body>
 
 <!-- メニュー -->
@@ -194,12 +195,13 @@ function startQuizFromSelect(){
   if(diff!=="all") qs = qs.filter(q=>q.difficulty==diff);
   if(qs.length===0){ alert("該当する問題がありません"); return; }
 
-  quizQuestions = [...qs];
-shuffle(quizQuestions); 
+  quizQuestions = [...qs]; //
+shuffle(quizQuestions);  // 
 currentChapter = ch;
 quizIndex = 0;
 results = [];
 showQuiz();
+
 }
 
 function showQuiz(){
@@ -338,13 +340,20 @@ function openQuestionList(){
   });
   show("questionList");
 }
-  function shuffle(array){
+
+function shuffle(array){
   for(let i=array.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
     [array[i],array[j]]=[array[j],array[i]];
   }
 }
 
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js");
+  });
+}
 </script>
 </body>
 </html>
