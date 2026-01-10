@@ -58,6 +58,18 @@ img { width: 100%; display: block; }
 }
 .correct { color: green; }
 .wrong { color: red; }
+#hintBox {
+  background: #fffbe6;
+  border-left: 6px solid #f1c40f;
+  margin-top: 10px;
+}
+
+#hintArea {
+  margin-top: 6px;
+  white-space: pre-line;
+  font-size: 15px;
+}
+
 </style>
 </head>
 <body>
@@ -149,8 +161,12 @@ img { width: 100%; display: block; }
   </div>
   <div class="card">この地点は？</div>
   <div id="answerArea"></div>
-  <button onclick="showHint()">ヒント</button>
-  <div id="hintArea"></div>
+　<button onclick="showHint()">💡 ヒント</button>
+
+　<div id="hintBox" class="card hidden">
+  　<strong>ヒント</strong>
+ 　 <div id="hintArea"></div>
+　</div>
 </div>
 
 <!-- 結果 -->
@@ -212,8 +228,9 @@ function showQuiz(){
   quizPin.style.top=q.y*100+"%";
 
   answerArea.innerHTML="";
-  hintArea.textContent="";
-  hintStep=0;
+hintArea.textContent="";
+document.getElementById("hintBox").classList.add("hidden");
+hintStep = 0;
 
   if(data[currentChapter].type==="choice"){
     q.choices.forEach(c=>{
@@ -241,8 +258,12 @@ function judge(sel){
 }
 
 function showHint(){
-  const h=quizQuestions[quizIndex].hints;
-  if(h[hintStep]) hintArea.textContent+=h[hintStep++]+"\n";
+  const h = quizQuestions[quizIndex].hints;
+
+  if(h[hintStep]){
+    document.getElementById("hintBox").classList.remove("hidden");
+    hintArea.textContent += "・" + h[hintStep++] + "\n";
+  }
 }
 
 function showResult(){
