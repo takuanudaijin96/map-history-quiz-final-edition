@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+<meta charset="UTF-8">
+<title>歴史地図クイズ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4a90e2">
-<meta charset="UTF-8">
-<title>歴史地図クイズ（画像史料版）</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
 body {
@@ -30,7 +30,7 @@ button {
 .danger { background: #e74c3c; }
 .choice { background: #2ecc71; }
 
-input, select, textarea {
+input, select {
   width: 100%;
   padding: 8px;
   margin: 6px 0;
@@ -42,8 +42,8 @@ img { width: 100%; display: block; }
 
 .pin {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   background: red;
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -56,22 +56,33 @@ img { width: 100%; display: block; }
   padding: 10px;
   margin: 8px 0;
 }
+
 .correct { color: green; }
 .wrong { color: red; }
+
 #hintBox {
   background: #fffbe6;
   border-left: 6px solid #f1c40f;
-  margin-top: 10px;
 }
 
-#hintArea {
-  margin-top: 6px;
-  white-space: pre-line;
-  font-size: 15px;
+#judgeBox {
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
 }
 
+.judge-correct {
+  color: #2ecc71;
+  background: #eafaf1;
+}
+
+.judge-wrong {
+  color: #e74c3c;
+  background: #fdecea;
+}
 </style>
 </head>
+
 <body>
 
 <!-- メニュー -->
@@ -100,7 +111,6 @@ img { width: 100%; display: block; }
 <!-- 作問：章管理 -->
 <div class="screen hidden" id="chapterManage">
   <h3>章の管理</h3>
-
   <input id="newChapterName" placeholder="新しい章名">
   <input type="file" accept="image/*" onchange="loadChapterImage(event)">
   <select id="answerType">
@@ -113,7 +123,6 @@ img { width: 100%; display: block; }
 
   <select id="chapterSelectCreate"></select>
   <button onclick="openQuestionCreate()">この章で作問</button>
-
   <button class="secondary" onclick="show('menu')">戻る</button>
 </div>
 
@@ -155,18 +164,23 @@ img { width: 100%; display: block; }
 <!-- クイズ -->
 <div class="screen hidden" id="quiz">
   <h3 id="quizTitle"></h3>
+
   <div id="imageArea">
     <img id="quizImage">
     <div class="pin" id="quizPin"></div>
   </div>
+
   <div class="card">この地点は？</div>
   <div id="answerArea"></div>
-　<button onclick="showHint()">💡 ヒント</button>
 
-　<div id="hintBox" class="card hidden">
-  　<strong>ヒント</strong>
- 　 <div id="hintArea"></div>
-　</div>
+  <button onclick="showHint()">💡 ヒント</button>
+
+  <div id="hintBox" class="card hidden">
+    <strong>ヒント</strong>
+    <div id="hintArea"></div>
+  </div>
+
+  <div id="judgeBox" class="card hidden"></div>
 </div>
 
 <!-- 結果 -->
@@ -180,8 +194,7 @@ img { width: 100%; display: block; }
 <script>
 let data = JSON.parse(localStorage.getItem("historyData") || "{}");
 let currentChapter="", tempPos=null, quizIndex=0, results=[];
-let tempImage=null, hintStep=0;
-let quizQuestions=[];
+let tempImage=null, hintStep=0, quizQuestions=[];
 
 function save(){ localStorage.setItem("historyData", JSON.stringify(data)); }
 function show(id){
@@ -189,48 +202,45 @@ function show(id){
   document.getElementById(id).classList.remove("hidden");
 }
 
-/* ---------- 解答モード ---------- */
+/* 解答モード */
 
 function openPlayChapterSelect(){
-  const box=document.getElementById("playChapterSelectBox");
-  box.innerHTML="";
+  playChapterSelectBox.innerHTML="";
   Object.keys(data).forEach(c=>{
     const o=document.createElement("option");
     o.value=o.textContent=c;
-    box.appendChild(o);
+    playChapterSelectBox.appendChild(o);
   });
-  if(box.options.length===0){ alert("章がまだありません"); return; }
+  if(playChapterSelectBox.options.length===0){ alert("章がありません"); return; }
   show("playChapterSelect");
 }
 
 function startQuizFromSelect(){
-  const ch = playChapterSelectBox.value;
-  const diff = difficultyFilter.value;
-
-  let qs = data[ch].questions;
-  if(diff!=="all") qs = qs.filter(q=>q.difficulty==diff);
-  if(qs.length===0){ alert("該当する問題がありません"); return; }
-
-  quizQuestions = [...qs]; //
-shuffle(quizQuestions);  // 
-currentChapter = ch;
-quizIndex = 0;
-results = [];
-showQuiz();
-
+  const ch=playChapterSelectBox.value;
+  const diff=difficultyFilter.value;
+  let qs=data[ch].questions;
+  if(diff!=="all") qs=qs.filter(q=>q.difficulty==diff);
+  if(qs.length===0){ alert("問題がありません"); return; }
+  quizQuestions=[...qs];
+  shuffle(quizQuestions);
+  currentChapter=ch;
+  quizIndex=0;
+  results=[];
+  showQuiz();
 }
 
 function showQuiz(){
-  const q = quizQuestions[quizIndex];
-  quizTitle.textContent = `章：${currentChapter}（★${q.difficulty}）`;
-  quizImage.src = data[currentChapter].image;
+  const q=quizQuestions[quizIndex];
+  quizTitle.textContent=`章：${currentChapter}（★${q.difficulty}）`;
+  quizImage.src=data[currentChapter].image;
   quizPin.style.left=q.x*100+"%";
   quizPin.style.top=q.y*100+"%";
 
   answerArea.innerHTML="";
-hintArea.textContent="";
-document.getElementById("hintBox").classList.add("hidden");
-hintStep = 0;
+  hintArea.textContent="";
+  hintStep=0;
+  hintBox.classList.add("hidden");
+  judgeBox.classList.add("hidden");
 
   if(data[currentChapter].type==="choice"){
     q.choices.forEach(c=>{
@@ -251,18 +261,32 @@ hintStep = 0;
 }
 
 function judge(sel){
-  const q = quizQuestions[quizIndex];
-  results.push({a:q.answer,s:sel,c:sel===q.answer});
-  quizIndex++;
-  quizIndex<quizQuestions.length?showQuiz():showResult();
+  const q=quizQuestions[quizIndex];
+  const correct=sel===q.answer;
+  results.push({a:q.answer,s:sel,c:correct});
+
+  judgeBox.className="card";
+  judgeBox.classList.remove("hidden");
+
+  if(correct){
+    judgeBox.textContent="⭕ 正解！";
+    judgeBox.classList.add("judge-correct");
+  }else{
+    judgeBox.textContent=`❌ 不正解… 正解は「${q.answer}」`;
+    judgeBox.classList.add("judge-wrong");
+  }
+
+  setTimeout(()=>{
+    quizIndex++;
+    quizIndex<quizQuestions.length?showQuiz():showResult();
+  },1200);
 }
 
 function showHint(){
-  const h = quizQuestions[quizIndex].hints;
-
+  const h=quizQuestions[quizIndex].hints;
   if(h[hintStep]){
-    document.getElementById("hintBox").classList.remove("hidden");
-    hintArea.textContent += "・" + h[hintStep++] + "\n";
+    hintBox.classList.remove("hidden");
+    hintArea.textContent+="・"+h[hintStep++]+"\n";
   }
 }
 
@@ -279,15 +303,14 @@ function showResult(){
   show("result");
 }
 
-/* ---------- 作問モード ---------- */
+/* 作問モード */
 
-function resizeImage(file, cb){
+function resizeImage(file,cb){
   const img=new Image();
   img.onload=()=>{
-    const max=1200, scale=Math.min(1,max/img.width);
+    const max=1200,s=Math.min(1,max/img.width);
     const c=document.createElement("canvas");
-    c.width=img.width*scale;
-    c.height=img.height*scale;
+    c.width=img.width*s; c.height=img.height*s;
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
     cb(c.toDataURL("image/jpeg",0.9));
   };
@@ -295,7 +318,7 @@ function resizeImage(file, cb){
 }
 
 function loadChapterImage(e){
-  resizeImage(e.target.files[0], d=>tempImage=d);
+  resizeImage(e.target.files[0],d=>tempImage=d);
 }
 
 function createChapter(){
@@ -362,20 +385,19 @@ function openQuestionList(){
   show("questionList");
 }
 
-function shuffle(array){
-  for(let i=array.length-1;i>0;i--){
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
-    [array[i],array[j]]=[array[j],array[i]];
+    [a[i],a[j]]=[a[j],a[i]];
   }
 }
 </script>
 
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js");
-  });
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js"));
 }
 </script>
+
 </body>
 </html>
