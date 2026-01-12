@@ -8,91 +8,67 @@
 <meta name="theme-color" content="#4a90e2">
 
 <style>
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  background: #f2f2f2;
-}
-.hidden { display: none; }
-.screen { padding: 12px; max-width: 720px; margin: auto; }
+body{margin:0;font-family:system-ui,sans-serif;background:#f2f2f2}
+.hidden{display:none}
+.screen{padding:12px;max-width:720px;margin:auto}
 
-button {
-  width: 100%;
-  padding: 12px;
-  margin: 6px 0;
-  font-size: 16px;
-  border: none;
-  border-radius: 10px;
-  background: #4a90e2;
-  color: white;
+button{
+  width:100%;padding:12px;margin:6px 0;font-size:16px;
+  border:none;border-radius:10px;
+  background:#4a90e2;color:#fff
 }
-.secondary { background: #777; }
-.danger { background: #e74c3c; }
-.choice { background: #2ecc71; }
+.secondary{background:#777}
+.danger{background:#e74c3c}
+.choice{background:#2ecc71}
 
-input, select {
-  width: 100%;
-  padding: 8px;
-  margin: 6px 0;
-  font-size: 16px;
+input,select{
+  width:100%;padding:8px;margin:6px 0;font-size:16px
 }
 
-#imageArea { position: relative; }
-img { width: 100%; display: block; }
+#imageArea{position:relative}
+img{width:100%;display:block}
 
-.pin {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  background: red;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
+.pin{
+  position:absolute;width:12px;height:12px;
+  background:red;border-radius:50%;
+  transform:translate(-50%,-50%);
+  pointer-events:none
 }
 
-.card {
-  background: white;
-  border-radius: 10px;
-  padding: 10px;
-  margin: 8px 0;
+.card{
+  background:#fff;border-radius:10px;
+  padding:10px;margin:8px 0
 }
 
-.correct { color: green; }
-.wrong { color: red; }
+.correct{color:green}
+.wrong{color:red}
 
-#hintBox {
-  background: #fffbe6;
-  border-left: 6px solid #f1c40f;
+#hintBox{
+  background:#fffbe6;
+  border-left:6px solid #f1c40f
 }
 
-#judgeBox {
-  font-size: 18px;
-  font-weight: bold;
-  text-align: center;
+#judgeBox{
+  font-size:18px;
+  font-weight:bold;
+  text-align:center
 }
 
-.judge-correct {
-  color: #2ecc71;
-  background: #eafaf1;
-}
-
-.judge-wrong {
-  color: #e74c3c;
-  background: #fdecea;
-}
+.judge-correct{color:#2ecc71;background:#eafaf1}
+.judge-wrong{color:#e74c3c;background:#fdecea}
 </style>
 </head>
 
 <body>
 
-<!-- メニュー -->
+<!-- ===== メニュー ===== -->
 <div class="screen" id="menu">
   <h2>歴史地図クイズ</h2>
   <button onclick="openPlayChapterSelect()">▶ 解答モード</button>
   <button class="secondary" onclick="show('chapterManage')">⚙ 作問モード</button>
 </div>
 
-<!-- 解答：章選択 -->
+<!-- ===== 解答：章選択 ===== -->
 <div class="screen hidden" id="playChapterSelect">
   <h3>章を選択</h3>
   <select id="playChapterSelectBox"></select>
@@ -108,7 +84,7 @@ img { width: 100%; display: block; }
   <button class="secondary" onclick="show('menu')">戻る</button>
 </div>
 
-<!-- 作問：章管理 -->
+<!-- ===== 作問：章管理 ===== -->
 <div class="screen hidden" id="chapterManage">
   <h3>章の管理</h3>
   <input id="newChapterName" placeholder="新しい章名">
@@ -126,7 +102,7 @@ img { width: 100%; display: block; }
   <button class="secondary" onclick="show('menu')">戻る</button>
 </div>
 
-<!-- 作問 -->
+<!-- ===== 作問 ===== -->
 <div class="screen hidden" id="questionCreate">
   <h3 id="createTitle"></h3>
 
@@ -153,7 +129,7 @@ img { width: 100%; display: block; }
   <button class="secondary" onclick="show('chapterManage')">戻る</button>
 </div>
 
-<!-- 問題一覧 -->
+<!-- ===== 問題一覧 ===== -->
 <div class="screen hidden" id="questionList">
   <h3 id="listTitle"></h3>
   <div id="list"></div>
@@ -161,7 +137,7 @@ img { width: 100%; display: block; }
   <button class="secondary" onclick="show('chapterManage')">戻る</button>
 </div>
 
-<!-- クイズ -->
+<!-- ===== クイズ ===== -->
 <div class="screen hidden" id="quiz">
   <h3 id="quizTitle"></h3>
 
@@ -183,7 +159,7 @@ img { width: 100%; display: block; }
   <div id="judgeBox" class="card hidden"></div>
 </div>
 
-<!-- 結果 -->
+<!-- ===== 結果 ===== -->
 <div class="screen hidden" id="result">
   <h3>結果</h3>
   <div class="card" id="summary"></div>
@@ -192,35 +168,51 @@ img { width: 100%; display: block; }
 </div>
 
 <script>
-let data = JSON.parse(localStorage.getItem("historyData") || "{}");
-let currentChapter="", tempPos=null, quizIndex=0, results=[];
-let tempImage=null, hintStep=0, quizQuestions=[];
+/* ===== IndexedDB ===== */
+let db;
+const req=indexedDB.open("historyImageDB",1);
+req.onupgradeneeded=e=>{
+  e.target.result.createObjectStore("images");
+};
+req.onsuccess=e=>db=e.target.result;
 
-function save(){ localStorage.setItem("historyData", JSON.stringify(data)); }
+/* ===== データ ===== */
+let data=JSON.parse(localStorage.getItem("historyData")||"{}");
+let currentChapter="",tempPos=null,quizIndex=0,results=[];
+let tempImageBlob=null,quizQuestions=[],hintStep=0;
+
+function save(){
+  localStorage.setItem("historyData",JSON.stringify(data));
+}
 function show(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.add("hidden"));
   document.getElementById(id).classList.remove("hidden");
 }
 
-/* 解答モード */
+/* ===== IndexedDB操作 ===== */
+function saveImage(id,blob){
+  db.transaction("images","readwrite").objectStore("images").put(blob,id);
+}
+function loadImage(id,cb){
+  const r=db.transaction("images").objectStore("images").get(id);
+  r.onsuccess=()=>cb(URL.createObjectURL(r.result));
+}
 
+/* ===== 解答モード ===== */
 function openPlayChapterSelect(){
   playChapterSelectBox.innerHTML="";
-  Object.keys(data).forEach(c=>{
-    const o=document.createElement("option");
-    o.value=o.textContent=c;
-    playChapterSelectBox.appendChild(o);
-  });
-  if(playChapterSelectBox.options.length===0){ alert("章がありません"); return; }
+  Object.keys(data).forEach(c=>playChapterSelectBox.add(new Option(c,c)));
+  if(!playChapterSelectBox.options.length)return alert("章がありません");
   show("playChapterSelect");
 }
 
 function startQuizFromSelect(){
   const ch=playChapterSelectBox.value;
-  const diff=difficultyFilter.value;
   let qs=data[ch].questions;
-  if(diff!=="all") qs=qs.filter(q=>q.difficulty==diff);
-  if(qs.length===0){ alert("問題がありません"); return; }
+  if(difficultyFilter.value!=="all"){
+    qs=qs.filter(q=>q.difficulty==difficultyFilter.value);
+  }
+  if(!qs.length)return alert("問題がありません");
   quizQuestions=[...qs];
   shuffle(quizQuestions);
   currentChapter=ch;
@@ -232,7 +224,7 @@ function startQuizFromSelect(){
 function showQuiz(){
   const q=quizQuestions[quizIndex];
   quizTitle.textContent=`章：${currentChapter}（★${q.difficulty}）`;
-  quizImage.src=data[currentChapter].image;
+  loadImage(data[currentChapter].imageId,u=>quizImage.src=u);
   quizPin.style.left=q.x*100+"%";
   quizPin.style.top=q.y*100+"%";
 
@@ -262,19 +254,13 @@ function showQuiz(){
 
 function judge(sel){
   const q=quizQuestions[quizIndex];
-  const correct=sel===q.answer;
-  results.push({a:q.answer,s:sel,c:correct});
+  const ok=sel===q.answer;
+  results.push({a:q.answer,s:sel,c:ok});
 
   judgeBox.className="card";
   judgeBox.classList.remove("hidden");
-
-  if(correct){
-    judgeBox.textContent="⭕ 正解！";
-    judgeBox.classList.add("judge-correct");
-  }else{
-    judgeBox.textContent=`❌ 不正解… 正解は「${q.answer}」`;
-    judgeBox.classList.add("judge-wrong");
-  }
+  judgeBox.textContent=ok?"⭕ 正解！":`❌ 不正解… 正解は「${q.answer}」`;
+  judgeBox.classList.add(ok?"judge-correct":"judge-wrong");
 
   setTimeout(()=>{
     quizIndex++;
@@ -291,8 +277,7 @@ function showHint(){
 }
 
 function showResult(){
-  const c=results.filter(r=>r.c).length;
-  summary.textContent=`正解 ${c}/${results.length}`;
+  summary.textContent=`正解 ${results.filter(r=>r.c).length}/${results.length}`;
   detail.innerHTML="";
   results.forEach(r=>{
     const li=document.createElement("li");
@@ -303,45 +288,45 @@ function showResult(){
   show("result");
 }
 
-/* 作問モード */
-
+/* ===== 作問 ===== */
 function resizeImage(file,cb){
   const img=new Image();
   img.onload=()=>{
     const max=1200,s=Math.min(1,max/img.width);
     const c=document.createElement("canvas");
-    c.width=img.width*s; c.height=img.height*s;
+    c.width=img.width*s;
+    c.height=img.height*s;
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    cb(c.toDataURL("image/jpeg",0.9));
+    c.toBlob(b=>cb(b),"image/jpeg",0.9);
   };
   img.src=URL.createObjectURL(file);
 }
 
 function loadChapterImage(e){
-  resizeImage(e.target.files[0],d=>tempImage=d);
+  resizeImage(e.target.files[0],b=>tempImageBlob=b);
 }
 
 function createChapter(){
-  if(!newChapterName.value||!tempImage)return alert("章名と画像必須");
-  data[newChapterName.value]={image:tempImage,questions:[],type:answerType.value};
-  save(); updateChapterSelects();
-  newChapterName.value=""; tempImage=null;
+  if(!newChapterName.value||!tempImageBlob)return alert("必須");
+  const id="img-"+Date.now();
+  saveImage(id,tempImageBlob);
+  data[newChapterName.value]={imageId:id,questions:[],type:answerType.value};
+  save();
+  updateChapterSelects();
+  newChapterName.value="";
+  tempImageBlob=null;
 }
 
 function updateChapterSelects(){
   chapterSelectCreate.innerHTML="";
-  Object.keys(data).forEach(c=>{
-    const o=document.createElement("option");
-    o.value=o.textContent=c;
-    chapterSelectCreate.appendChild(o);
-  });
+  Object.keys(data).forEach(c=>chapterSelectCreate.add(new Option(c,c)));
 }
 updateChapterSelects();
 
 function openQuestionCreate(){
   currentChapter=chapterSelectCreate.value;
   createTitle.textContent="章："+currentChapter;
-  createImage.src=data[currentChapter].image;
+  loadImage(data[currentChapter].imageId,u=>createImage.src=u);
   show("questionCreate");
 }
 
@@ -366,23 +351,6 @@ function saveQuestion(){
   answerInput.value=c1.value=c2.value=c3.value=h1.value=h2.value="";
   createPin.classList.add("hidden");
   tempPos=null;
-}
-
-function openQuestionList(){
-  listTitle.textContent="章："+currentChapter;
-  list.innerHTML="";
-  data[currentChapter].questions.forEach((q,i)=>{
-    const d=document.createElement("div");
-    d.className="card";
-    d.textContent=`${i+1}. ★${q.difficulty} ${q.answer}`;
-    const b=document.createElement("button");
-    b.textContent="削除";
-    b.className="danger";
-    b.onclick=()=>{if(confirm("削除？")){data[currentChapter].questions.splice(i,1);save();openQuestionList();}};
-    d.appendChild(b);
-    list.appendChild(d);
-  });
-  show("questionList");
 }
 
 function shuffle(a){
